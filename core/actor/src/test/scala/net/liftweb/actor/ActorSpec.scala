@@ -37,6 +37,16 @@ class ActorSpec extends Specification {
     "support common features" in commonFeatures(new MyJavaActor)
   }
 
+  "A LiftActor whose handler throws" should {
+    "complete the ask future instead of blocking the caller" in {
+      val a = new ThrowingActor
+      val result = a.!?(500, Boom())
+
+      result must beAnInstanceOf[Failure]
+      (a.!?(500, Get())) must be_==(Full(Answer(7)))
+    }
+  }
+
   private def commonFeatures(actor: LiftActor) = {
     sequential
 
@@ -83,3 +93,11 @@ case class Get()
 class FunnyGet() extends Get()
 
 case class Answer(num: Int)
+case class Boom()
+
+class ThrowingActor extends LiftActor {
+  override protected def messageHandler = {
+    case Boom() => throw new RuntimeException("boom")
+    case Get()  => reply(Answer(7))
+  }
+}
