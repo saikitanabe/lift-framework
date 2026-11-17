@@ -497,6 +497,13 @@ with ForwardableActor[Any, Any] {
       responseFuture = future
       try {
         f(msg)
+      } catch {
+        case e: Throwable =>
+          // A throwing handler must not leave an asker blocked forever in
+          // LAFuture.get. Always complete the reply future, then let the
+          // actor's exception handler log/rethrow as before.
+          future.fail(Failure(e.getMessage, Full(e), Empty))
+          throw e
       } finally {
         responseFuture = null
       }
